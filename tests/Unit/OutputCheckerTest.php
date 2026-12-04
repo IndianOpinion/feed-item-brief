@@ -122,6 +122,61 @@ final class OutputCheckerTest extends TestCase
         self::assertSame(['unsupported_number: 400'], $bad->failures);
     }
 
+    /**
+     * Digits glued after letters belong to a name; the rest are numbers.
+     *
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function numberTokenCases(): array
+    {
+        return [
+            'name with glued digits' => ['The iPhone16 launched.', []],
+            'chipset and console names' => ['The M8 chip and the PS5.', []],
+            'virus and summit names' => ['After COVID19 the G20 met on H5N1.', []],
+            'digits inside a word' => ['Flight AI2025 and the B2B unit.', []],
+            'name then a real number' => ['iPhone16 sold 300 units.', ['300']],
+            'currency code Rs' => ['It costs Rs500 now.', ['500']],
+            'currency code INR' => ['It costs INR500 now.', ['500']],
+            'currency code in lower case' => ['It costs usd20 now.', ['20']],
+            'currency code with separators' => ['A fine of Rs1,200 was paid.', ['1,200']],
+            'rupee symbol' => ["It costs \u{20B9}500 now.", ['500']],
+            'dollar symbol' => ['It costs $5 now.', ['5']],
+            'unit suffix km' => ['A 10km road.', ['10']],
+            'unit suffix G' => ['The 5G network.', ['5']],
+            'ordinal suffix' => ['The 2nd round.', ['2']],
+            'dimensions' => ['A 10x20 room.', ['10', '20']],
+            'hyphen before the digits' => ['The COVID-19 rules.', ['19']],
+            'space thousands' => ['It cost 1 200 000 dollars.', ['1 200 000']],
+            'native digits after a space' => ["\u{0915}\u{0941}\u{0932} \u{0967}\u{0968}\u{0966}\u{0966}", ["\u{0967}\u{0968}\u{0966}\u{0966}"]],
+            'native digits glued to a native word' => ["\u{0915}\u{094B}\u{0935}\u{093F}\u{0921}\u{0967}\u{0969}", []],
+        ];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('numberTokenCases')]
+    public function testNumberTokens(string $text, array $expected): void
+    {
+        self::assertSame($expected, OutputChecker::numberTokens($text));
+    }
+
+    public function testGluedDigitsInTheSourceStillSupportTheSummary(): void
+    {
+        self::assertSame(['16'], OutputChecker::numberTokens('The iPhone16 launched.', true));
+        $answer = FakeModel::answer(['The iPhone 16 went on sale across the country this week.'], 'Phone goes on sale across the country', 'en');
+        $result = (new OutputChecker())->check($answer, 'Shops began selling the iPhone16 this week across the country.', 'Phone', 'en', 170);
+        self::assertTrue($result->passed(), implode('; ', $result->failures));
+    }
+
+    public function testNameWithDigitsIsNotAnUnsupportedNumber(): void
+    {
+        $answer = FakeModel::answer(['The iPhone16 went on sale across the country this week.'], 'Phone goes on sale across the country', 'en');
+        $result = (new OutputChecker())->check($answer, 'Shops began selling the new iPhone this week across the country.', 'Phone', 'en', 170);
+        self::assertTrue($result->passed(), implode('; ', $result->failures));
+        self::assertSame([], $result->flags);
+    }
+
     public function testNativeDigitsNormalise(): void
     {
         self::assertSame('1200', OutputChecker::normaliseNumber("\u{0967}\u{0968}\u{0966}\u{0966}"));

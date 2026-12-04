@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The number check no longer reads digits glued to the end of a word as
+  numbers, so names such as "iPhone16", "COVID19" or "G20" in a summary
+  are not flagged as unsupported numbers. A currency code straight before
+  an amount ("Rs500", "INR500") and an "x" between two numbers ("10x20")
+  still count; so do numbers with a unit ("10km", "5G") and amounts after
+  a symbol ("₹500"). Glued digits in the source still support the summary.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

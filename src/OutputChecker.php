@@ -21,6 +21,12 @@ final class OutputChecker
 
     public const RELATIVE_TIME = ['today', 'yesterday', 'tomorrow', 'this morning', 'last night'];
 
+    /** Currency codes that may sit straight before an amount: "Rs500", "INR500". */
+    public const CURRENCY_CODES = [
+        'RS', 'RE', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'AUD', 'CAD', 'SGD',
+        'JPY', 'CNY', 'CHF', 'PKR', 'BDT', 'LKR', 'NPR',
+    ];
+
     public const HEADLINE_MIN = 20;
     public const HEADLINE_MAX = 120;
 
@@ -225,7 +231,7 @@ final class OutputChecker
         if ($found === []) {
             return [];
         }
-        $supported = array_map([self::class, 'normaliseNumber'], self::numberTokens($source));
+        $supported = array_map([self::class, 'normaliseNumber'], self::numberTokens($source, true));
         $words = NumberWords::valuesIn($source, $language);
         $covered = $words !== null;
         if ($words !== null) {
@@ -256,15 +262,38 @@ final class OutputChecker
     }
 
     /**
+     * Numbers in a text, as written.
+     *
+     * Digits glued to the end of a word ("iPhone16", "COVID19", "G20",
+     * "PS5") are part of a name and are skipped, because a summary may
+     * write the name that way while the source spaces it or drops the
+     * digits. Exceptions: a currency code written straight before an
+     * amount ("Rs500", "INR500") and an "x" between two numbers ("10x20").
+     * Digits followed by letters ("10km", "5G", "2nd") and amounts after a
+     * symbol ("₹500", "$5") are still numbers.
+     *
+     * The source side passes $includeGlued, so a name with digits in the
+     * source still supports the same digits in the summary.
+     *
      * @return list<string>
      */
-    public static function numberTokens(string $text): array
+    public static function numberTokens(string $text, bool $includeGlued = false): array
     {
-        if (preg_match_all('/\p{Nd}+(?:[.,\x{00A0}\x{202F}\x{2009}]\p{Nd}+|\x{20}\p{Nd}{3}(?!\p{Nd}))*/u', $text, $m) === 0) {
+        $pattern = '/(?:(?<=\p{Nd})([xX])|([\p{L}\p{M}]+))?'
+            . '(\p{Nd}+(?:[.,\x{00A0}\x{202F}\x{2009}]\p{Nd}+|\x{20}\p{Nd}{3}(?!\p{Nd}))*)/u';
+        if (preg_match_all($pattern, $text, $m, PREG_SET_ORDER) === 0) {
             return [];
         }
+        $out = [];
+        foreach ($m as $match) {
+            $word = $match[2];
+            if (!$includeGlued && $word !== '' && !in_array(strtoupper($word), self::CURRENCY_CODES, true)) {
+                continue;
+            }
+            $out[] = rtrim($match[3], '.,');
+        }
 
-        return array_values(array_unique(array_map(static fn (string $t): string => rtrim($t, '.,'), $m[0])));
+        return array_values(array_unique($out));
     }
 
     /**

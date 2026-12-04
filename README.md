@@ -211,7 +211,10 @@ log [--status=] [--since=] [--format=table|json] | retry <id> | check <url>`.
    30 minutes; the third failure ends the item. A 401 or 403 pauses calls
    for an hour; so does a 402.
 7. **Check.** Self-narration lines are removed. Every number and every
-   quote of four words or more must be in the source. Phrases that imply
+   quote of four words or more must be in the source. Digits glued to the
+   end of a word, as in a product or model name ("iPhone16", "G20"), are
+   part of the name and are not checked, except after a currency code
+   ("Rs500"). Phrases that imply
    several sources fail. Over-length text fails; it is never cut. The
    wrong language fails. A failure gets one retry with the reasons named;
    a second failure is `check_failed`. Relative time words are flagged,
