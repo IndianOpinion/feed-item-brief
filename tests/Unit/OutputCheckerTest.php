@@ -149,6 +149,25 @@ final class OutputCheckerTest extends TestCase
             'space thousands' => ['It cost 1 200 000 dollars.', ['1 200 000']],
             'native digits after a space' => ["\u{0915}\u{0941}\u{0932} \u{0967}\u{0968}\u{0966}\u{0966}", ["\u{0967}\u{0968}\u{0966}\u{0966}"]],
             'native digits glued to a native word' => ["\u{0915}\u{094B}\u{0935}\u{093F}\u{0921}\u{0967}\u{0969}", []],
+            // A figure after a name that ends in digits is its own number.
+            'name, space, figure' => ['COVID19 100 new cases were reported.', ['100']],
+            'model, space, capacity' => ['The iPhone16 256 GB model costs more.', ['256']],
+            'model with a letter, space, capacity' => ['Galaxy S24 512 GB', ['512']],
+            'name, thin space, figure' => ["COVID19\u{2009}100 new cases", ['100']],
+            'name, comma, figure with a unit' => ['iPhone16,256GB', ['256']],
+            // The whole glued run is the name: no tail after a dot or comma.
+            'glued decimal' => ['Delhi PM2.5 levels hit 400 today', ['400']],
+            'glued group' => ['G20,000 delegates', []],
+            // Currency short forms glued to an amount.
+            'Devanagari rupee short form' => ["\u{0930}\u{0941}500 \u{091C}\u{0941}\u{0930}\u{094D}\u{092E}\u{093E}\u{0928}\u{093E}", ['500']],
+            'Devanagari rupee short form, long vowel' => ["\u{0930}\u{0942}500", ['500']],
+            'taka and rupiah' => ['Tk500 and Rp5000', ['500', '5000']],
+            // Scripts written without spaces: a digit next to a character is a figure.
+            'Chinese count' => ['共有100人死亡', ['100']],
+            'Japanese date' => ['2026年12月5日', ['2026', '12', '5']],
+            'Japanese weight' => ['重さ1.5kg', ['1.5']],
+            'Korean count' => ['총100명', ['100']],
+            'Thai price' => ['ราคา500บาท', ['500']],
         ];
     }
 
@@ -167,6 +186,25 @@ final class OutputCheckerTest extends TestCase
         $answer = FakeModel::answer(['The iPhone 16 went on sale across the country this week.'], 'Phone goes on sale across the country', 'en');
         $result = (new OutputChecker())->check($answer, 'Shops began selling the iPhone16 this week across the country.', 'Phone', 'en', 170);
         self::assertTrue($result->passed(), implode('; ', $result->failures));
+    }
+
+    public function testFigureAfterANameWithDigitsIsStillChecked(): void
+    {
+        // Review: "COVID19 100" was one token and the summary side dropped it, figure and all.
+        $answer = FakeModel::answer(['COVID19 100 new cases were reported in the city on Monday.'], 'New cases reported in the city', 'en');
+        $result = (new OutputChecker())->check($answer, 'Health officials reported 80 new COVID19 cases in the city on Monday.', 'Cases', 'en', 170);
+        self::assertContains('unsupported_number: 100', $result->failures);
+        // And the source side keeps "19" and "100" apart, so 100 is supported when the source has it.
+        self::assertSame(['19', '100'], OutputChecker::numberTokens('COVID19 100 new cases', true));
+    }
+
+    public function testLongRunWithoutDigitsIsFast(): void
+    {
+        // Review: the optional letter prefix was retried from every position, 4.5 s on 20,000 characters.
+        $text = str_repeat('一', 20000) . ' 42';
+        $start = microtime(true);
+        self::assertSame(['42'], OutputChecker::numberTokens($text));
+        self::assertLessThan(0.5, microtime(true) - $start);
     }
 
     public function testNameWithDigitsIsNotAnUnsupportedNumber(): void

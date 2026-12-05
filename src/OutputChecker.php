@@ -21,11 +21,23 @@ final class OutputChecker
 
     public const RELATIVE_TIME = ['today', 'yesterday', 'tomorrow', 'this morning', 'last night'];
 
-    /** Currency codes that may sit straight before an amount: "Rs500", "INR500". */
+    /**
+     * Currency short forms that may sit straight before an amount: "Rs500",
+     * "INR500", "रु500". Matched case-insensitively, only as a whole word.
+     */
     public const CURRENCY_CODES = [
-        'RS', 'RE', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'AUD', 'CAD', 'SGD',
-        'JPY', 'CNY', 'CHF', 'PKR', 'BDT', 'LKR', 'NPR',
+        'RS', 'RE', 'TK', 'RP', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'AUD', 'CAD', 'SGD',
+        'JPY', 'CNY', 'CHF', 'PKR', 'BDT', 'LKR', 'NPR', "\u{0930}\u{0941}", "\u{0930}\u{0942}",
     ];
+
+    /**
+     * Scripts written without spaces between words. A digit next to one of
+     * their characters is a figure, never part of a name.
+     */
+    private const NO_SPACE = '\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}'
+        . '\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}\p{Tibetan}';
+
+    private static ?string $numberPattern = null;
 
     public const HEADLINE_MIN = 20;
     public const HEADLINE_MAX = 120;
@@ -265,12 +277,21 @@ final class OutputChecker
      * Numbers in a text, as written.
      *
      * Digits glued to the end of a word ("iPhone16", "COVID19", "G20",
-     * "PS5") are part of a name and are skipped, because a summary may
-     * write the name that way while the source spaces it or drops the
-     * digits. Exceptions: a currency code written straight before an
-     * amount ("Rs500", "INR500") and an "x" between two numbers ("10x20").
-     * Digits followed by letters ("10km", "5G", "2nd") and amounts after a
-     * symbol ("₹500", "$5") are still numbers.
+     * "PS5", "PM2.5") are part of a name and are skipped, because a summary
+     * may write the name that way while the source spaces it or drops the
+     * digits. The whole glued run is the name, including a decimal or digits
+     * after a comma, but it never crosses a space of any kind, so in
+     * "COVID19 100" the 100 is a number of its own. A comma followed by
+     * digits and a letter also ends the name ("iPhone16,256GB" gives 256).
+     *
+     * Only scripts that put spaces between words can glue digits to a name.
+     * Next to Chinese, Japanese, Korean, Thai and similar characters a digit
+     * run is a number ("共有100人", "2026年12月5日").
+     *
+     * Exceptions: a currency short form written straight before an amount
+     * ("Rs500", "INR500", "रु500"; see CURRENCY_CODES) and an "x" between
+     * two numbers ("10x20"). Digits followed by letters ("10km", "5G",
+     * "2nd") and amounts after a symbol ("₹500", "$5") are still numbers.
      *
      * The source side passes $includeGlued, so a name with digits in the
      * source still supports the same digits in the summary.
@@ -279,21 +300,54 @@ final class OutputChecker
      */
     public static function numberTokens(string $text, bool $includeGlued = false): array
     {
-        $pattern = '/(?:(?<=\p{Nd})([xX])|([\p{L}\p{M}]+))?'
-            . '(\p{Nd}+(?:[.,\x{00A0}\x{202F}\x{2009}]\p{Nd}+|\x{20}\p{Nd}{3}(?!\p{Nd}))*)/u';
-        if (preg_match_all($pattern, $text, $m, PREG_SET_ORDER) === 0) {
+        if (preg_match_all(self::numberPattern(), $text, $m, PREG_SET_ORDER) === 0) {
             return [];
         }
         $out = [];
         foreach ($m as $match) {
-            $word = $match[2];
-            if (!$includeGlued && $word !== '' && !in_array(strtoupper($word), self::CURRENCY_CODES, true)) {
+            if (isset($match['glued'])) {
+                if (!$includeGlued) {
+                    continue;
+                }
+                $out[] = rtrim($match['glued'], '.,');
                 continue;
             }
-            $out[] = rtrim($match[3], '.,');
+            $out[] = rtrim($match['figure'], '.,');
         }
 
         return array_values(array_unique($out));
+    }
+
+    /**
+     * Two alternatives, both starting at a digit so the scan stays linear.
+     * A figure: nothing glued on its left, or a character of a no-space
+     * script, or a currency short form that starts a word, or "<digit>x".
+     * A glued run: digits after a letter of a spaced script, which never
+     * takes a space separator. Each lookbehind branch has a fixed length,
+     * as PCRE2 before 10.43 requires.
+     */
+    private static function numberPattern(): string
+    {
+        if (self::$numberPattern !== null) {
+            return self::$numberPattern;
+        }
+        $byLength = [];
+        foreach (self::CURRENCY_CODES as $code) {
+            $byLength[mb_strlen($code, 'UTF-8')][] = preg_quote(mb_strtolower($code, 'UTF-8'), '/');
+        }
+        $currency = [];
+        foreach ($byLength as $codes) {
+            $currency[] = '(?<=(?<![\p{L}\p{M}])(?i:' . implode('|', $codes) . '))';
+        }
+        $figureStart = '(?:(?<!\p{Nd})(?:(?<![\p{L}\p{M}])|(?<=[' . self::NO_SPACE . ']))'
+            . '|' . implode('|', $currency)
+            . '|(?<=\p{Nd}[xX]))';
+        self::$numberPattern = '/' . $figureStart
+            . '(?<figure>\p{Nd}+(?:[.,\x{00A0}\x{202F}\x{2009}]\p{Nd}+|\x{20}\p{Nd}{3}(?!\p{Nd}))*)'
+            . '|(?<=[\p{L}\p{M}])(?<![' . self::NO_SPACE . '])'
+            . '(?<glued>\p{Nd}+(?:\.\p{Nd}+|,\p{Nd}+(?![\p{L}\p{M}\p{Nd}]))*)/u';
+
+        return self::$numberPattern;
     }
 
     /**

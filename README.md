@@ -212,9 +212,13 @@ log [--status=] [--since=] [--format=table|json] | retry <id> | check <url>`.
    for an hour; so does a 402.
 7. **Check.** Self-narration lines are removed. Every number and every
    quote of four words or more must be in the source. Digits glued to the
-   end of a word, as in a product or model name ("iPhone16", "G20"), are
-   part of the name and are not checked, except after a currency code
-   ("Rs500"). Phrases that imply
+   end of a word, as in a product or model name ("iPhone16", "G20",
+   "PM2.5"), are part of the name and are not checked, except after a
+   currency short form ("Rs500", "रु500"). A figure after a space is
+   always checked ("COVID19 100 cases" checks 100). In Chinese, Japanese,
+   Korean, Thai and similar scripts, which do not put spaces between
+   words, digits next to a character are always checked ("共有100人").
+   Phrases that imply
    several sources fail. Over-length text fails; it is never cut. The
    wrong language fails. A failure gets one retry with the reasons named;
    a second failure is `check_failed`. Relative time words are flagged,
