@@ -8,6 +8,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The number check no longer reads digits glued to the end of a word in
+  a spaced script as numbers, so names such as "iPhone16", "COVID19",
+  "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.
+  A figure after such a name and a space is still checked ("COVID19 100"
+  checks 100), and digits next to Chinese, Japanese, Korean, Thai or
+  similar characters are still numbers. A currency short form straight
+  before an amount ("Rs500", "INR500", "Tk500", "रु500"), an "x"
+  between two numbers ("10x20") and a fiscal or calendar period ("FY24",
+  "FY2025", "CY25", "Q1" to "Q4", "H1", "H2", "Q3FY25", upper case only)
+  still count; so do numbers with a unit ("10km", "5G") and amounts after
+  a symbol ("₹500"). Glued digits in the source still support the summary.
+- No longer checked: a number written straight after letters in the
+  summary, unless the letters are one of the currency short forms or
+  period prefixes above. A summary that says "iPhone17" when the source
+  says "iPhone16", or "Top20" when it says "Top10", now passes the number
+  check.
 - README: the Composer install now works while the Packagist listing is
   pending. It adds this repository and llm-json-php as `vcs` sources with
   `"no-api": true`, so no GitHub token is needed, gives the steps that put
