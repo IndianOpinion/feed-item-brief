@@ -122,6 +122,126 @@ final class OutputCheckerTest extends TestCase
         self::assertSame(['unsupported_number: 400'], $bad->failures);
     }
 
+    /**
+     * Digits glued after letters belong to a name; the rest are numbers.
+     *
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function numberTokenCases(): array
+    {
+        return [
+            'name with glued digits' => ['The iPhone16 launched.', []],
+            'chipset and console names' => ['The M8 chip and the PS5.', []],
+            'virus and summit names' => ['After COVID19 the G20 met on H5N1.', []],
+            'digits inside a word' => ['Flight AI2025 and the B2B unit.', []],
+            'name then a real number' => ['iPhone16 sold 300 units.', ['300']],
+            'currency code Rs' => ['It costs Rs500 now.', ['500']],
+            'currency code INR' => ['It costs INR500 now.', ['500']],
+            'currency code in lower case' => ['It costs usd20 now.', ['20']],
+            'currency code with separators' => ['A fine of Rs1,200 was paid.', ['1,200']],
+            'rupee symbol' => ["It costs \u{20B9}500 now.", ['500']],
+            'dollar symbol' => ['It costs $5 now.', ['5']],
+            'unit suffix km' => ['A 10km road.', ['10']],
+            'unit suffix G' => ['The 5G network.', ['5']],
+            'ordinal suffix' => ['The 2nd round.', ['2']],
+            'dimensions' => ['A 10x20 room.', ['10', '20']],
+            'hyphen before the digits' => ['The COVID-19 rules.', ['19']],
+            'space thousands' => ['It cost 1 200 000 dollars.', ['1 200 000']],
+            'native digits after a space' => ["\u{0915}\u{0941}\u{0932} \u{0967}\u{0968}\u{0966}\u{0966}", ["\u{0967}\u{0968}\u{0966}\u{0966}"]],
+            'native digits glued to a native word' => ["\u{0915}\u{094B}\u{0935}\u{093F}\u{0921}\u{0967}\u{0969}", []],
+            // A figure after a name that ends in digits is its own number.
+            'name, space, figure' => ['COVID19 100 new cases were reported.', ['100']],
+            'model, space, capacity' => ['The iPhone16 256 GB model costs more.', ['256']],
+            'model with a letter, space, capacity' => ['Galaxy S24 512 GB', ['512']],
+            'name, thin space, figure' => ["COVID19\u{2009}100 new cases", ['100']],
+            'name, comma, figure with a unit' => ['iPhone16,256GB', ['256']],
+            // The whole glued run is the name: no tail after a dot or comma.
+            'glued decimal' => ['Delhi PM2.5 levels hit 400 today', ['400']],
+            'glued group' => ['G20,000 delegates', []],
+            // Currency short forms glued to an amount.
+            'Devanagari rupee short form' => ["\u{0930}\u{0941}500 \u{091C}\u{0941}\u{0930}\u{094D}\u{092E}\u{093E}\u{0928}\u{093E}", ['500']],
+            'Devanagari rupee short form, long vowel' => ["\u{0930}\u{0942}500", ['500']],
+            'taka and rupiah' => ['Tk500 and Rp5000', ['500', '5000']],
+            // Fiscal and calendar periods: the digits are numbers.
+            'fiscal year FY24' => ['FY24 profit', ['24']],
+            'fiscal year FY2025' => ['FY2025 results', ['2025']],
+            'quarter Q3' => ['Q3 results', ['3']],
+            'half year H1' => ['H1 revenue', ['1']],
+            'calendar year CY25' => ['CY25 outlook', ['25']],
+            'quarter and fiscal year glued' => ['Q3FY25 results', ['3', '25']],
+            'fiscal year range' => ['FY24-25 budget', ['24', '25']],
+            'period prefixes are upper case only' => ['fy24 profit', []],
+            'Q takes 1 to 4 only' => ['Audi Q7 launch', []],
+            'a letter after the digits makes a name' => ['H1B visa', []],
+            'three digits after FY' => ['FY245 code', []],
+            'period prefix inside a longer word' => ['XFY24 code', []],
+            'decimal after a period prefix' => ['Q3.5 build', []],
+            // QA review inputs.
+            'version number' => ['v2.0 released', []],
+            'two amounts in a comma list' => ['Rs500,Rs600', ['500', '600']],
+            // Scripts written without spaces: a digit next to a character is a figure.
+            'Chinese count' => ['共有100人死亡', ['100']],
+            'Japanese date' => ['2026年12月5日', ['2026', '12', '5']],
+            'Japanese weight' => ['重さ1.5kg', ['1.5']],
+            'Korean count' => ['총100명', ['100']],
+            'Thai price' => ['ราคา500บาท', ['500']],
+        ];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('numberTokenCases')]
+    public function testNumberTokens(string $text, array $expected): void
+    {
+        self::assertSame($expected, OutputChecker::numberTokens($text));
+    }
+
+    public function testGluedDigitsInTheSourceStillSupportTheSummary(): void
+    {
+        self::assertSame(['16'], OutputChecker::numberTokens('The iPhone16 launched.', true));
+        $answer = FakeModel::answer(['The iPhone 16 went on sale across the country this week.'], 'Phone goes on sale across the country', 'en');
+        $result = (new OutputChecker())->check($answer, 'Shops began selling the iPhone16 this week across the country.', 'Phone', 'en', 170);
+        self::assertTrue($result->passed(), implode('; ', $result->failures));
+    }
+
+    public function testFigureAfterANameWithDigitsIsStillChecked(): void
+    {
+        // Review: "COVID19 100" was one token and the summary side dropped it, figure and all.
+        $answer = FakeModel::answer(['COVID19 100 new cases were reported in the city on Monday.'], 'New cases reported in the city', 'en');
+        $result = (new OutputChecker())->check($answer, 'Health officials reported 80 new COVID19 cases in the city on Monday.', 'Cases', 'en', 170);
+        self::assertContains('unsupported_number: 100', $result->failures);
+        // And the source side keeps "19" and "100" apart, so 100 is supported when the source has it.
+        self::assertSame(['19', '100'], OutputChecker::numberTokens('COVID19 100 new cases', true));
+    }
+
+    public function testWrongFiscalYearIsAnUnsupportedNumber(): void
+    {
+        // QA review: "FY25 profit" passed against a source that says FY24.
+        $source = 'The company reported its FY24 profit on Monday, the filing said.';
+        $wrong = (new OutputChecker())->check(FakeModel::answer(['The company reported its FY25 profit on Monday.'], 'Company reports its annual profit', 'en'), $source, 'Profit', 'en', 170);
+        self::assertContains('unsupported_number: 25', $wrong->failures);
+        $right = (new OutputChecker())->check(FakeModel::answer(['The company reported its FY24 profit on Monday.'], 'Company reports its annual profit', 'en'), $source, 'Profit', 'en', 170);
+        self::assertTrue($right->passed(), implode('; ', $right->failures));
+    }
+
+    public function testLongRunWithoutDigitsIsFast(): void
+    {
+        // Review: the optional letter prefix was retried from every position, 4.5 s on 20,000 characters.
+        $text = str_repeat('一', 20000) . ' 42';
+        $start = microtime(true);
+        self::assertSame(['42'], OutputChecker::numberTokens($text));
+        self::assertLessThan(0.5, microtime(true) - $start);
+    }
+
+    public function testNameWithDigitsIsNotAnUnsupportedNumber(): void
+    {
+        $answer = FakeModel::answer(['The iPhone16 went on sale across the country this week.'], 'Phone goes on sale across the country', 'en');
+        $result = (new OutputChecker())->check($answer, 'Shops began selling the new iPhone this week across the country.', 'Phone', 'en', 170);
+        self::assertTrue($result->passed(), implode('; ', $result->failures));
+        self::assertSame([], $result->flags);
+    }
+
     public function testNativeDigitsNormalise(): void
     {
         self::assertSame('1200', OutputChecker::normaliseNumber("\u{0967}\u{0968}\u{0966}\u{0966}"));
