@@ -162,6 +162,23 @@ final class OutputCheckerTest extends TestCase
             'Devanagari rupee short form' => ["\u{0930}\u{0941}500 \u{091C}\u{0941}\u{0930}\u{094D}\u{092E}\u{093E}\u{0928}\u{093E}", ['500']],
             'Devanagari rupee short form, long vowel' => ["\u{0930}\u{0942}500", ['500']],
             'taka and rupiah' => ['Tk500 and Rp5000', ['500', '5000']],
+            // Fiscal and calendar periods: the digits are numbers.
+            'fiscal year FY24' => ['FY24 profit', ['24']],
+            'fiscal year FY2025' => ['FY2025 results', ['2025']],
+            'quarter Q3' => ['Q3 results', ['3']],
+            'half year H1' => ['H1 revenue', ['1']],
+            'calendar year CY25' => ['CY25 outlook', ['25']],
+            'quarter and fiscal year glued' => ['Q3FY25 results', ['3', '25']],
+            'fiscal year range' => ['FY24-25 budget', ['24', '25']],
+            'period prefixes are upper case only' => ['fy24 profit', []],
+            'Q takes 1 to 4 only' => ['Audi Q7 launch', []],
+            'a letter after the digits makes a name' => ['H1B visa', []],
+            'three digits after FY' => ['FY245 code', []],
+            'period prefix inside a longer word' => ['XFY24 code', []],
+            'decimal after a period prefix' => ['Q3.5 build', []],
+            // QA review inputs.
+            'version number' => ['v2.0 released', []],
+            'two amounts in a comma list' => ['Rs500,Rs600', ['500', '600']],
             // Scripts written without spaces: a digit next to a character is a figure.
             'Chinese count' => ['共有100人死亡', ['100']],
             'Japanese date' => ['2026年12月5日', ['2026', '12', '5']],
@@ -196,6 +213,16 @@ final class OutputCheckerTest extends TestCase
         self::assertContains('unsupported_number: 100', $result->failures);
         // And the source side keeps "19" and "100" apart, so 100 is supported when the source has it.
         self::assertSame(['19', '100'], OutputChecker::numberTokens('COVID19 100 new cases', true));
+    }
+
+    public function testWrongFiscalYearIsAnUnsupportedNumber(): void
+    {
+        // QA review: "FY25 profit" passed against a source that says FY24.
+        $source = 'The company reported its FY24 profit on Monday, the filing said.';
+        $wrong = (new OutputChecker())->check(FakeModel::answer(['The company reported its FY25 profit on Monday.'], 'Company reports its annual profit', 'en'), $source, 'Profit', 'en', 170);
+        self::assertContains('unsupported_number: 25', $wrong->failures);
+        $right = (new OutputChecker())->check(FakeModel::answer(['The company reported its FY24 profit on Monday.'], 'Company reports its annual profit', 'en'), $source, 'Profit', 'en', 170);
+        self::assertTrue($right->passed(), implode('; ', $right->failures));
     }
 
     public function testLongRunWithoutDigitsIsFast(): void

@@ -214,12 +214,17 @@ log [--status=] [--since=] [--format=table|json] | retry <id> | check <url>`.
    quote of four words or more must be in the source. Digits glued to the
    end of a word, as in a product or model name ("iPhone16", "G20",
    "PM2.5"), are part of the name and are not checked, except after a
-   currency short form ("Rs500", "रु500"). A figure after a space is
+   currency short form ("Rs500", "रु500") or a fiscal or calendar period
+   prefix: "FY" or "CY" with two or four digits ("FY24", "FY2025",
+   "CY25"), "Q1" to "Q4", "H1", "H2", and a quarter or half glued to a
+   year ("Q3FY25" checks 3 and 25). The prefix must be the whole word, in
+   capitals, so "fy24", "Q7", "H5N1" and "H1B" are still names. A source
+   that writes the period another way ("third quarter" for "Q3", "fiscal
+   2025" for "FY25") does not support it. A figure after a space is
    always checked ("COVID19 100 cases" checks 100). In Chinese, Japanese,
    Korean, Thai and similar scripts, which do not put spaces between
    words, digits next to a character are always checked ("共有100人").
-   Phrases that imply
-   several sources fail. Over-length text fails; it is never cut. The
+   Phrases that imply several sources fail. Over-length text fails; it is never cut. The
    wrong language fails. A failure gets one retry with the reasons named;
    a second failure is `check_failed`. Relative time words are flagged,
    not rejected.

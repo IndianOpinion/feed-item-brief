@@ -37,6 +37,22 @@ final class OutputChecker
     private const NO_SPACE = '\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}'
         . '\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}\p{Tibetan}';
 
+    /**
+     * A fiscal or calendar period whose digits are a number: "FY" or "CY"
+     * with two or four digits, "Q" with 1 to 4, "H" with 1 or 2, and a
+     * quarter or half glued to a year ("Q3FY25"). Case-sensitive, whole
+     * word only: "fy24", "XFY24", "Q7", "H5N1", "H1B" and "Q3.5" stay names.
+     * Each lookbehind branch has a fixed length.
+     */
+    private const PERIOD_END = '(?![\p{L}\p{M}\p{Nd}]|[.,]\p{Nd})';
+
+    private const PERIOD = '(?<period>'
+        . '(?:(?<=(?<![\p{L}\p{M}\p{Nd}])(?:FY|CY))|(?<=(?<![\p{L}\p{M}\p{Nd}])(?:Q[1-4]|H[12])(?:FY|CY)))'
+        . '(?:[0-9]{4}|[0-9]{2})' . self::PERIOD_END
+        . '|(?:(?<=(?<![\p{L}\p{M}\p{Nd}])Q)[1-4]|(?<=(?<![\p{L}\p{M}\p{Nd}])H)[12])'
+        . '(?:(?=(?:FY|CY)(?:[0-9]{4}|[0-9]{2})' . self::PERIOD_END . ')|' . self::PERIOD_END . ')'
+        . ')';
+
     private static ?string $numberPattern = null;
 
     public const HEADLINE_MIN = 20;
@@ -289,8 +305,9 @@ final class OutputChecker
      * run is a number ("共有100人", "2026年12月5日").
      *
      * Exceptions: a currency short form written straight before an amount
-     * ("Rs500", "INR500", "रु500"; see CURRENCY_CODES) and an "x" between
-     * two numbers ("10x20"). Digits followed by letters ("10km", "5G",
+     * ("Rs500", "INR500", "रु500"; see CURRENCY_CODES), an "x" between two
+     * numbers ("10x20"), and a fiscal or calendar period ("FY24", "FY2025",
+     * "CY25", "Q3", "H1", "Q3FY25"; see PERIOD). Digits followed by letters ("10km", "5G",
      * "2nd") and amounts after a symbol ("₹500", "$5") are still numbers.
      *
      * The source side passes $includeGlued, so a name with digits in the
@@ -305,6 +322,10 @@ final class OutputChecker
         }
         $out = [];
         foreach ($m as $match) {
+            if (($match['period'] ?? '') !== '') {
+                $out[] = $match['period'];
+                continue;
+            }
             if (isset($match['glued'])) {
                 if (!$includeGlued) {
                     continue;
@@ -319,9 +340,10 @@ final class OutputChecker
     }
 
     /**
-     * Two alternatives, both starting at a digit so the scan stays linear.
+     * Three alternatives, all starting at a digit so the scan stays linear.
      * A figure: nothing glued on its left, or a character of a no-space
      * script, or a currency short form that starts a word, or "<digit>x".
+     * A period: see PERIOD.
      * A glued run: digits after a letter of a spaced script, which never
      * takes a space separator. Each lookbehind branch has a fixed length,
      * as PCRE2 before 10.43 requires.
@@ -344,6 +366,7 @@ final class OutputChecker
             . '|(?<=\p{Nd}[xX]))';
         self::$numberPattern = '/' . $figureStart
             . '(?<figure>\p{Nd}+(?:[.,\x{00A0}\x{202F}\x{2009}]\p{Nd}+|\x{20}\p{Nd}{3}(?!\p{Nd}))*)'
+            . '|' . self::PERIOD
             . '|(?<=[\p{L}\p{M}])(?<![' . self::NO_SPACE . '])'
             . '(?<glued>\p{Nd}+(?:\.\p{Nd}+|,\p{Nd}+(?![\p{L}\p{M}\p{Nd}]))*)/u';
 
