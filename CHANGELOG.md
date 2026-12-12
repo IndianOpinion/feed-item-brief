@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Admin screens: every field now has an accessible name. On the settings
+  screen and the "Brief from URL" screen the row heading is a `<label>`
+  tied to the field's `id`; the disclosure text and the log screen's
+  filter fields carry an `aria-label`. Screen readers announced 16 of the
+  settings fields with no name before.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

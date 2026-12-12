@@ -705,3 +705,44 @@ function dbDelta(array|string $queries): array
 
     return [];
 }
+
+function checked(mixed $checked, mixed $current = true, bool $display = true): string
+{
+    return (string) $checked === (string) $current ? " checked='checked'" : '';
+}
+
+function selected(mixed $selected, mixed $current = true, bool $display = true): string
+{
+    return (string) $selected === (string) $current ? " selected='selected'" : '';
+}
+
+function disabled(mixed $disabled, mixed $current = true, bool $display = true): string
+{
+    return (string) $disabled === (string) $current ? " disabled='disabled'" : '';
+}
+
+function submit_button(?string $text = null, string $type = 'primary', string $name = 'submit', bool $wrap = true): void
+{
+    echo '<input type="submit" name="' . esc_attr($name) . '" class="button button-' . esc_attr($type) . '" value="' . esc_attr($text ?? 'Save Changes') . '">';
+}
+
+/**
+ * Core gives the select the id argument, or the name when no id is passed.
+ *
+ * @param array<string, mixed> $args
+ */
+function wp_dropdown_users(array $args = []): string
+{
+    $name = (string) ($args['name'] ?? 'user');
+    $id = (string) ($args['id'] ?? '') !== '' ? (string) $args['id'] : $name;
+
+    return "<select name='" . esc_attr($name) . "' id='" . esc_attr($id) . "'><option value='7'>editor</option></select>";
+}
+
+/**
+ * @param array<string, mixed>|string $key
+ */
+function add_query_arg(array|string $key, mixed $value = null, ?string $url = null): string
+{
+    return is_array($key) ? '?' . http_build_query($key) : '?' . $key . '=' . (string) $value;
+}
