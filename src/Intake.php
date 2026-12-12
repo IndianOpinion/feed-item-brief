@@ -64,7 +64,7 @@ final class Intake
         try {
             return $this->doSubmit($raw, $this->adapterId($adapterId), $batchClaimed);
         } catch (\Throwable $e) {
-            error_log('[feed-item-brief] submission failed: ' . $e->getMessage());
+            Log::write('submission failed: ' . $e->getMessage());
 
             return new Submission(false, 'failed', 'storage');
         }

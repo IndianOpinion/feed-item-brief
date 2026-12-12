@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IndianOpinion\FeedItemBrief\Cli;
 
 use IndianOpinion\FeedItemBrief\Item;
+use IndianOpinion\FeedItemBrief\Log;
 use IndianOpinion\FeedItemBrief\Plugin;
 use IndianOpinion\FeedItemBrief\Settings;
 use IndianOpinion\FeedItemBrief\Status;
@@ -109,7 +110,7 @@ final class Command
         }
         if ($ignoreCap) {
             $user = wp_get_current_user();
-            error_log(sprintf('[feed-item-brief] --ignore-cap used by user %d (%s) for %s', $user->ID, $user->user_login, $item['url']));
+            Log::write(sprintf('--ignore-cap used by user %d (%s) for %s', $user->ID, $user->user_login, $item['url']));
         }
         $result = $this->plugin->make($item, $ignoreCap);
         $submission = $result['submission'];

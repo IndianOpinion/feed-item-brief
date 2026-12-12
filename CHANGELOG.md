@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Error log lines can no longer be forged by a feed item. Every line the
+  plugin writes to the PHP error log now escapes control characters and
+  Unicode line breaks (a newline is written as `\x0A`), so a rejected item
+  URL with newlines in it stays on one line. All of the plugin's
+  `error_log()` calls now go through `Log::write()`.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

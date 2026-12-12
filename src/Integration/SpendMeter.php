@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IndianOpinion\FeedItemBrief\Integration;
 
+use IndianOpinion\FeedItemBrief\Log;
+
 /**
  * Optional integration with the spend-meter plugin through its public hooks
  * (case 59), contract version 1: the `spend_meter_pre_spend` filter with an
@@ -107,7 +109,7 @@ class SpendMeter
         try {
             do_action('spend_meter_record', $call);
         } catch (\Throwable $e) {
-            error_log('[feed-item-brief] spend_meter_record failed: ' . get_class($e));
+            Log::write('spend_meter_record failed: ' . get_class($e));
         }
     }
 
@@ -122,7 +124,7 @@ class SpendMeter
         try {
             do_action('spend_meter_release', $id);
         } catch (\Throwable $e) {
-            error_log('[feed-item-brief] spend_meter_release failed: ' . get_class($e));
+            Log::write('spend_meter_release failed: ' . get_class($e));
         }
     }
 }

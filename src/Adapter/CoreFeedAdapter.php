@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IndianOpinion\FeedItemBrief\Adapter;
 
 use IndianOpinion\FeedItemBrief\Adapter;
+use IndianOpinion\FeedItemBrief\Log;
 use IndianOpinion\FeedItemBrief\Url;
 
 /**
@@ -198,7 +199,7 @@ final class CoreFeedAdapter implements Adapter
         }
         if ($result instanceof \WP_Error) {
             $code = (string) $result->get_error_code();
-            error_log('[feed-item-brief] feed ' . $feed['url'] . ' failed: ' . $code);
+            Log::write('feed ' . $feed['url'] . ' failed: ' . $code);
 
             return $code !== '' ? $code : 'error';
         }
