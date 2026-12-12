@@ -129,7 +129,8 @@ final class Command
      * ## OPTIONS
      *
      * [--status=<status>]
-     * : Only this status.
+     * : Only this status. An unknown status is an error that lists the
+     * valid ones.
      *
      * [--since=<date>]
      * : Only records created on or after this date (YYYY-MM-DD).
@@ -149,7 +150,10 @@ final class Command
     public function log(array $args, array $assoc): void
     {
         $filters = ['limit' => 200];
-        if (isset($assoc['status']) && in_array($assoc['status'], Status::all(), true)) {
+        if (isset($assoc['status'])) {
+            if (!in_array($assoc['status'], Status::all(), true)) {
+                \WP_CLI::error(sprintf('Unknown --status "%s". Valid statuses: %s.', $assoc['status'], implode(', ', Status::all())));
+            }
             $filters['status'] = $assoc['status'];
         }
         if (isset($assoc['since'])) {

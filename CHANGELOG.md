@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `wp feed-item-brief log --status=<status>` with a status the plugin
+  does not know now exits with an error that lists the valid statuses.
+  Before, the filter was dropped and the unfiltered log was printed as if
+  it were the filtered one.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.
