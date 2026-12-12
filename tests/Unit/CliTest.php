@@ -79,4 +79,24 @@ final class CliTest extends TestCase
         self::assertSame([], $this->model->calls);
         self::assertCount(1, $this->repo->rows, 'check writes nothing');
     }
+
+    public function testLogRefusesAnUnknownStatusInsteadOfDroppingTheFilter(): void
+    {
+        $command = new Command($this->plugin);
+        $this->plugin->intake->submit($this->item(['body' => '']), 'core-feed');
+        $this->plugin->processor->run();
+
+        \WP_CLI::$out = [];
+        try {
+            $command->log([], ['format' => 'json', 'status' => 'no_bdoy']);
+            self::fail('an unknown --status must be an error');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('Unknown --status "no_bdoy"', $e->getMessage());
+            self::assertStringContainsString('no_body', $e->getMessage(), 'the valid statuses are listed');
+        }
+        self::assertSame([], \WP_CLI::$out, 'no unfiltered rows are printed');
+
+        $command->log([], ['format' => 'json', 'status' => 'drafted']);
+        self::assertSame('[]', \WP_CLI::$out[0], 'a valid status still filters');
+    }
 }
