@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IndianOpinion\FeedItemBrief\Integration;
 
+use IndianOpinion\FeedItemBrief\Log;
 use IndianOpinion\FeedItemBrief\Settings;
 
 /**
@@ -34,7 +35,7 @@ class GenQueue
         try {
             $result = \gen_queue_enqueue(self::JOB_TYPE, ['record_id' => $recordId], ['idempotency_key' => $keyHash]);
         } catch (\Throwable $e) {
-            error_log('[feed-item-brief] gen_queue_enqueue failed: ' . get_class($e));
+            Log::write('gen_queue_enqueue failed: ' . get_class($e));
 
             return false;
         }
@@ -56,7 +57,7 @@ class GenQueue
             try {
                 \gen_queue_register_type(self::JOB_TYPE, $handler);
             } catch (\Throwable $e) {
-                error_log('[feed-item-brief] gen_queue_register_type failed: ' . get_class($e));
+                Log::write('gen_queue_register_type failed: ' . get_class($e));
             }
         });
     }
