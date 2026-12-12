@@ -212,17 +212,17 @@ final class Pages
             . esc_html($constantOff ? __('Switched off by FEED_ITEM_BRIEF_DISABLED', 'feed-item-brief') : __('Process items and call the model', 'feed-item-brief')) . '</label>');
 
         if (!$filterSummariser) {
-            $this->row(__('Provider', 'feed-item-brief'), $this->select('provider', ['openrouter' => 'OpenRouter', 'openai' => 'OpenAI', 'generic' => __('Other chat completions endpoint', 'feed-item-brief')], (string) $all['provider']));
-            $this->row(__('Endpoint base URL', 'feed-item-brief'), '<input type="url" class="regular-text" name="feed_item_brief[base_url]" value="' . esc_attr((string) $all['base_url']) . '"><p class="description">' . esc_html__('Only for "Other chat completions endpoint".', 'feed-item-brief') . '</p>');
+            $this->row(__('Provider', 'feed-item-brief'), $this->select('provider', ['openrouter' => 'OpenRouter', 'openai' => 'OpenAI', 'generic' => __('Other chat completions endpoint', 'feed-item-brief')], (string) $all['provider']), self::fieldId('provider'));
+            $this->row(__('Endpoint base URL', 'feed-item-brief'), '<input type="url" class="regular-text" id="' . esc_attr(self::fieldId('base_url')) . '" name="feed_item_brief[base_url]" value="' . esc_attr((string) $all['base_url']) . '"><p class="description">' . esc_html__('Only for "Other chat completions endpoint".', 'feed-item-brief') . '</p>', self::fieldId('base_url'));
             $this->row(__('Model', 'feed-item-brief'), $s->modelFromConstant()
                 ? '<code>' . esc_html($s->model()) . '</code> ' . esc_html__('(set by constant)', 'feed-item-brief')
-                : '<input type="text" class="regular-text" name="feed_item_brief[model]" value="' . esc_attr((string) $all['model']) . '">');
+                : '<input type="text" class="regular-text" id="' . esc_attr(self::fieldId('model')) . '" name="feed_item_brief[model]" value="' . esc_attr((string) $all['model']) . '">', $s->modelFromConstant() ? '' : self::fieldId('model'));
             $keyState = $s->apiKeyFromConstant() ? __('set by constant', 'feed-item-brief') : ($s->apiKey() !== '' ? __('set', 'feed-item-brief') : __('not set', 'feed-item-brief'));
             $this->row(__('API key', 'feed-item-brief'), $s->apiKeyFromConstant()
                 ? esc_html($keyState)
-                : '<input type="password" class="regular-text" name="feed_item_brief[api_key]" value="" autocomplete="off"> <span>' . esc_html($keyState) . '</span>'
-                . ' <label><input type="checkbox" name="feed_item_brief[clear_key]" value="1"> ' . esc_html__('Clear', 'feed-item-brief') . '</label>');
-            $this->row(__('Model timeout (seconds)', 'feed-item-brief'), '<input type="number" min="5" max="300" name="feed_item_brief[timeout]" value="' . esc_attr((string) $all['timeout']) . '">');
+                : '<input type="password" class="regular-text" id="' . esc_attr(self::fieldId('api_key')) . '" name="feed_item_brief[api_key]" value="" autocomplete="off"> <span>' . esc_html($keyState) . '</span>'
+                . ' <label><input type="checkbox" name="feed_item_brief[clear_key]" value="1"> ' . esc_html__('Clear', 'feed-item-brief') . '</label>', $s->apiKeyFromConstant() ? '' : self::fieldId('api_key'));
+            $this->row(__('Model timeout (seconds)', 'feed-item-brief'), '<input type="number" min="5" max="300" id="' . esc_attr(self::fieldId('timeout')) . '" name="feed_item_brief[timeout]" value="' . esc_attr((string) $all['timeout']) . '">', self::fieldId('timeout'));
         } else {
             echo '<input type="hidden" name="feed_item_brief[provider]" value="' . esc_attr((string) $all['provider']) . '">';
             echo '<input type="hidden" name="feed_item_brief[model]" value="' . esc_attr((string) $all['model']) . '">';
@@ -230,31 +230,31 @@ final class Pages
         }
         $this->row(__('Daily cap (model calls)', 'feed-item-brief'), $s->capFromConstant()
             ? '<code>' . (int) $s->cap() . '</code> ' . esc_html__('(set by constant)', 'feed-item-brief')
-            : '<input type="number" min="0" name="feed_item_brief[cap]" value="' . esc_attr((string) $s->cap()) . '"><p class="description">' . esc_html__('Retries count. Link-only drafts do not. 0 means no calls.', 'feed-item-brief') . '</p>');
-        $this->row(__('Post status', 'feed-item-brief'), $this->select('post_status', ['draft' => __('Draft', 'feed-item-brief'), 'pending' => __('Pending review', 'feed-item-brief')], (string) $all['post_status']));
-        $this->row(__('Author', 'feed-item-brief'), (string) wp_dropdown_users(['name' => 'feed_item_brief[author]', 'selected' => (int) $all['author'], 'echo' => false, 'capability' => ['edit_posts']]));
-        $this->row(__('Title', 'feed-item-brief'), $this->select('title_source', ['headline' => __('Model headline', 'feed-item-brief'), 'original' => __('Original title', 'feed-item-brief')], (string) $all['title_source']));
-        $this->row(__('Paywalled items', 'feed-item-brief'), $this->select('paywall_mode', ['link_only' => __('Link-only draft', 'feed-item-brief'), 'teaser' => __('Summarise the public excerpt', 'feed-item-brief'), 'skip' => __('Skip', 'feed-item-brief')], (string) $all['paywall_mode']));
-        $this->row(__('Items with no body', 'feed-item-brief'), $this->select('no_body_mode', ['skip' => __('Skip', 'feed-item-brief'), 'link_only' => __('Link-only draft', 'feed-item-brief')], (string) $all['no_body_mode']));
+            : '<input type="number" min="0" id="' . esc_attr(self::fieldId('cap')) . '" name="feed_item_brief[cap]" value="' . esc_attr((string) $s->cap()) . '"><p class="description">' . esc_html__('Retries count. Link-only drafts do not. 0 means no calls.', 'feed-item-brief') . '</p>', $s->capFromConstant() ? '' : self::fieldId('cap'));
+        $this->row(__('Post status', 'feed-item-brief'), $this->select('post_status', ['draft' => __('Draft', 'feed-item-brief'), 'pending' => __('Pending review', 'feed-item-brief')], (string) $all['post_status']), self::fieldId('post_status'));
+        $this->row(__('Author', 'feed-item-brief'), (string) wp_dropdown_users(['name' => 'feed_item_brief[author]', 'id' => self::fieldId('author'), 'selected' => (int) $all['author'], 'echo' => false, 'capability' => ['edit_posts']]), self::fieldId('author'));
+        $this->row(__('Title', 'feed-item-brief'), $this->select('title_source', ['headline' => __('Model headline', 'feed-item-brief'), 'original' => __('Original title', 'feed-item-brief')], (string) $all['title_source']), self::fieldId('title_source'));
+        $this->row(__('Paywalled items', 'feed-item-brief'), $this->select('paywall_mode', ['link_only' => __('Link-only draft', 'feed-item-brief'), 'teaser' => __('Summarise the public excerpt', 'feed-item-brief'), 'skip' => __('Skip', 'feed-item-brief')], (string) $all['paywall_mode']), self::fieldId('paywall_mode'));
+        $this->row(__('Items with no body', 'feed-item-brief'), $this->select('no_body_mode', ['skip' => __('Skip', 'feed-item-brief'), 'link_only' => __('Link-only draft', 'feed-item-brief')], (string) $all['no_body_mode']), self::fieldId('no_body_mode'));
         $this->row(__('Fetch source pages', 'feed-item-brief'), $this->checkbox('fetch_pages', (bool) $all['fetch_pages'], __('Read each article page once for its date, title and paywall signals', 'feed-item-brief')));
-        $this->row(__('Maximum age (hours)', 'feed-item-brief'), '<input type="number" min="0" name="feed_item_brief[max_age_hours]" value="' . esc_attr((string) $all['max_age_hours']) . '"><p class="description">' . esc_html__('0 means no limit.', 'feed-item-brief') . '</p>');
+        $this->row(__('Maximum age (hours)', 'feed-item-brief'), '<input type="number" min="0" id="' . esc_attr(self::fieldId('max_age_hours')) . '" name="feed_item_brief[max_age_hours]" value="' . esc_attr((string) $all['max_age_hours']) . '"><p class="description">' . esc_html__('0 means no limit.', 'feed-item-brief') . '</p>', self::fieldId('max_age_hours'));
         $this->row(__('Disclosure line', 'feed-item-brief'), $this->checkbox('disclosure_on', (bool) $all['disclosure_on'], __('Show', 'feed-item-brief'))
-            . '<br><input type="text" class="large-text" name="feed_item_brief[disclosure_text]" value="' . esc_attr((string) $all['disclosure_text']) . '">');
+            . '<br><input type="text" class="large-text" id="' . esc_attr(self::fieldId('disclosure_text')) . '" name="feed_item_brief[disclosure_text]" value="' . esc_attr((string) $all['disclosure_text']) . '" aria-label="' . esc_attr__('Disclosure text', 'feed-item-brief') . '">');
         if (function_exists('gen_queue_enqueue')) {
             $this->row(__('Use gen-queue', 'feed-item-brief'), $this->checkbox('use_gen_queue', (bool) $all['use_gen_queue'], __('Run summaries as gen-queue jobs', 'feed-item-brief')));
         } else {
             echo '<input type="hidden" name="feed_item_brief[use_gen_queue]" value="' . ((bool) $all['use_gen_queue'] ? '1' : '') . '">';
         }
-        $this->row(__('Sponsored phrases', 'feed-item-brief'), '<textarea class="large-text" rows="4" name="feed_item_brief[sponsored_phrases]">' . esc_textarea(implode("\n", $s->list('sponsored_phrases'))) . '</textarea>');
-        $this->row(__('Paywall phrases', 'feed-item-brief'), '<textarea class="large-text" rows="4" name="feed_item_brief[paywall_phrases]">' . esc_textarea(implode("\n", $s->list('paywall_phrases'))) . '</textarea>');
+        $this->row(__('Sponsored phrases', 'feed-item-brief'), '<textarea class="large-text" rows="4" id="' . esc_attr(self::fieldId('sponsored_phrases')) . '" name="feed_item_brief[sponsored_phrases]">' . esc_textarea(implode("\n", $s->list('sponsored_phrases'))) . '</textarea>', self::fieldId('sponsored_phrases'));
+        $this->row(__('Paywall phrases', 'feed-item-brief'), '<textarea class="large-text" rows="4" id="' . esc_attr(self::fieldId('paywall_phrases')) . '" name="feed_item_brief[paywall_phrases]">' . esc_textarea(implode("\n", $s->list('paywall_phrases'))) . '</textarea>', self::fieldId('paywall_phrases'));
         $this->row(__('Error log', 'feed-item-brief'), $this->checkbox('error_log', (bool) $all['error_log'], __('Write one line per final status to the PHP error log', 'feed-item-brief')));
 
         $lines = [];
         foreach (CoreFeedAdapter::feeds() as $feed) {
             $lines[] = implode(' | ', [$feed['url'], $feed['source_name'], (string) $feed['author'], $feed['timezone'], $feed['enabled'] ? '1' : '0']);
         }
-        $this->row(__('Feeds (WordPress core)', 'feed-item-brief'), '<textarea class="large-text code" rows="6" name="feed_item_brief[feeds]">' . esc_textarea(implode("\n", $lines)) . '</textarea>'
-            . '<p class="description">' . esc_html__('One feed per line: URL | source name | author user id | time zone | enabled (1 or 0). Up to 200 feeds.', 'feed-item-brief') . '</p>');
+        $this->row(__('Feeds (WordPress core)', 'feed-item-brief'), '<textarea class="large-text code" rows="6" id="' . esc_attr(self::fieldId('feeds')) . '" name="feed_item_brief[feeds]">' . esc_textarea(implode("\n", $lines)) . '</textarea>'
+            . '<p class="description">' . esc_html__('One feed per line: URL | source name | author user id | time zone | enabled (1 or 0). Up to 200 feeds.', 'feed-item-brief') . '</p>', self::fieldId('feeds'));
         echo '</tbody></table>';
         submit_button();
         echo '</form>';
@@ -295,13 +295,13 @@ final class Pages
             echo '<div class="notice notice-info"><p>' . esc_html($get('fib') === 'retried' ? __('The record is back in the queue.', 'feed-item-brief') : __('That record cannot be retried.', 'feed-item-brief')) . '</p></div>';
         }
         echo '<form method="get"><input type="hidden" name="page" value="feed-item-brief-log">';
-        echo '<select name="status"><option value="">' . esc_html__('Any status', 'feed-item-brief') . '</option>';
+        echo '<select name="status" aria-label="' . esc_attr__('Status', 'feed-item-brief') . '"><option value="">' . esc_html__('Any status', 'feed-item-brief') . '</option>';
         foreach (Status::all() as $status) {
             echo '<option value="' . esc_attr($status) . '"' . selected($get('status'), $status, false) . '>' . esc_html($status) . '</option>';
         }
-        echo '</select> <input type="text" name="reason" placeholder="' . esc_attr__('Reason', 'feed-item-brief') . '" value="' . esc_attr($get('reason')) . '">';
-        echo ' <input type="text" name="adapter" placeholder="' . esc_attr__('Adapter', 'feed-item-brief') . '" value="' . esc_attr($get('adapter')) . '">';
-        echo ' <input type="date" name="since" value="' . esc_attr($get('since')) . '"> ';
+        echo '</select> <input type="text" name="reason" placeholder="' . esc_attr__('Reason', 'feed-item-brief') . '" aria-label="' . esc_attr__('Reason', 'feed-item-brief') . '" value="' . esc_attr($get('reason')) . '">';
+        echo ' <input type="text" name="adapter" placeholder="' . esc_attr__('Adapter', 'feed-item-brief') . '" aria-label="' . esc_attr__('Adapter', 'feed-item-brief') . '" value="' . esc_attr($get('adapter')) . '">';
+        echo ' <input type="date" name="since" aria-label="' . esc_attr__('Created on or after', 'feed-item-brief') . '" value="' . esc_attr($get('since')) . '"> ';
         submit_button(__('Filter', 'feed-item-brief'), 'secondary', '', false);
         echo '</form>';
 
@@ -369,12 +369,12 @@ final class Pages
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('feed_item_brief_make');
         echo '<input type="hidden" name="action" value="feed_item_brief_make"><table class="form-table" role="presentation"><tbody>';
-        $this->row(__('URL', 'feed-item-brief'), '<input type="url" class="large-text" name="fib[url]" required>');
-        $this->row(__('Title', 'feed-item-brief'), '<input type="text" class="large-text" name="fib[title]">');
-        $this->row(__('Body', 'feed-item-brief'), '<textarea class="large-text" rows="10" name="fib[body]"></textarea>');
-        $this->row(__('Source name', 'feed-item-brief'), '<input type="text" class="regular-text" name="fib[source_name]">');
-        $this->row(__('Byline', 'feed-item-brief'), '<input type="text" class="regular-text" name="fib[byline]">');
-        $this->row(__('Published', 'feed-item-brief'), '<input type="text" class="regular-text" name="fib[published]" placeholder="2026-11-14T09:30:00+00:00">');
+        $this->row(__('URL', 'feed-item-brief'), '<input type="url" class="large-text" id="feed-item-brief-make-url" name="fib[url]" required>', 'feed-item-brief-make-url');
+        $this->row(__('Title', 'feed-item-brief'), '<input type="text" class="large-text" id="feed-item-brief-make-title" name="fib[title]">', 'feed-item-brief-make-title');
+        $this->row(__('Body', 'feed-item-brief'), '<textarea class="large-text" rows="10" id="feed-item-brief-make-body" name="fib[body]"></textarea>', 'feed-item-brief-make-body');
+        $this->row(__('Source name', 'feed-item-brief'), '<input type="text" class="regular-text" id="feed-item-brief-make-source-name" name="fib[source_name]">', 'feed-item-brief-make-source-name');
+        $this->row(__('Byline', 'feed-item-brief'), '<input type="text" class="regular-text" id="feed-item-brief-make-byline" name="fib[byline]">', 'feed-item-brief-make-byline');
+        $this->row(__('Published', 'feed-item-brief'), '<input type="text" class="regular-text" id="feed-item-brief-make-published" name="fib[published]" placeholder="2026-11-14T09:30:00+00:00">', 'feed-item-brief-make-published');
         echo '</tbody></table>';
         submit_button(__('Make draft', 'feed-item-brief'));
         echo '</form></div>';
@@ -406,9 +406,22 @@ final class Pages
         exit;
     }
 
-    private function row(string $label, string $html): void
+    /**
+     * One form-table row. $for is the id of the field the heading names:
+     * the heading becomes its label, so screen readers announce the field
+     * by name. Rows whose field carries its own wrapping label, or that hold
+     * no field, pass no id.
+     */
+    private function row(string $label, string $html, string $for = ''): void
     {
-        echo '<tr><th scope="row">' . esc_html($label) . '</th><td>' . $html . '</td></tr>';
+        $head = $for !== '' ? '<label for="' . esc_attr($for) . '">' . esc_html($label) . '</label>' : esc_html($label);
+        echo '<tr><th scope="row">' . $head . '</th><td>' . $html . '</td></tr>';
+    }
+
+    /** The id of a settings field, for its label. */
+    private static function fieldId(string $name): string
+    {
+        return 'feed-item-brief-' . str_replace('_', '-', $name);
     }
 
     /**
@@ -416,7 +429,7 @@ final class Pages
      */
     private function select(string $name, array $options, string $current): string
     {
-        $html = '<select name="feed_item_brief[' . esc_attr($name) . ']">';
+        $html = '<select id="' . esc_attr(self::fieldId($name)) . '" name="feed_item_brief[' . esc_attr($name) . ']">';
         foreach ($options as $value => $label) {
             $html .= '<option value="' . esc_attr($value) . '"' . selected($current, $value, false) . '>' . esc_html($label) . '</option>';
         }
