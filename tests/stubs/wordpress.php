@@ -52,6 +52,8 @@ final class WpStub
     public static int $currentPost = 0;
     /** @var list<string> */
     public static array $privacy = [];
+    /** @var array<int, bool> posts whose password the viewer has entered */
+    public static array $passwordEntered = [];
 
     public static function reset(): void
     {
@@ -75,6 +77,7 @@ final class WpStub
         self::$blocks = [];
         self::$currentPost = 0;
         self::$privacy = [];
+        self::$passwordEntered = [];
     }
 }
 
@@ -113,6 +116,7 @@ class WP_Post
     public string $post_type = 'post';
     public int $post_author = 0;
     public string $post_date = '';
+    public string $post_password = '';
 
     /** @param array<string, mixed> $data */
     public function __construct(array $data = [])
@@ -485,6 +489,13 @@ function get_post_status(mixed $post = null): string|false
     return $p === null ? false : $p->post_status;
 }
 
+function post_password_required(mixed $post = null): bool
+{
+    $p = get_post($post);
+
+    return $p !== null && $p->post_password !== '' && empty(WpStub::$passwordEntered[$p->ID]);
+}
+
 function get_the_ID(): int|false
 {
     return WpStub::$currentPost > 0 ? WpStub::$currentPost : false;
@@ -704,4 +715,8 @@ function dbDelta(array|string $queries): array
     }
 
     return [];
+}
+
+function rel_canonical(): void
+{
 }
