@@ -27,6 +27,18 @@ final class WpdbRepository implements Repository
         return $db->prefix . 'feed_item_brief_daily';
     }
 
+    /**
+     * Both table names for one site of a network, whichever site is current.
+     *
+     * @return list<string>
+     */
+    public static function tablesForSite(\wpdb $db, int $siteId): array
+    {
+        $prefix = $db->get_blog_prefix($siteId);
+
+        return [$prefix . 'feed_item_brief_items', $prefix . 'feed_item_brief_daily'];
+    }
+
     private function items(): string
     {
         return self::itemsTable($this->db);

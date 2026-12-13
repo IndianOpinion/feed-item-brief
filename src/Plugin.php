@@ -182,6 +182,7 @@ final class Plugin
         $this->frontend->hooks();
         $this->panel->hooks();
         (new Notices($this->settings))->hooks();
+        add_filter('wpmu_drop_tables', [$this, 'siteTables'], 10, 2);
         add_action('admin_init', [$this, 'privacy']);
         if (is_admin()) {
             (new Pages($this))->hooks();
@@ -356,6 +357,31 @@ final class Plugin
         } catch (\Throwable $e) {
             $this->log->error('cleanup failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Multisite: when a site is deleted, WordPress drops the tables this
+     * filter lists, so the site's two plugin tables go with its own. The
+     * uninstaller cannot reach them later: a deleted site is no longer in
+     * get_sites().
+     *
+     * @param mixed $tables
+     * @return mixed
+     */
+    public function siteTables(mixed $tables, mixed $siteId = 0): mixed
+    {
+        global $wpdb;
+        $id = is_numeric($siteId) ? (int) $siteId : 0;
+        if (!is_array($tables) || $id <= 0 || !$wpdb instanceof \wpdb) {
+            return $tables;
+        }
+        foreach (WpdbRepository::tablesForSite($wpdb, $id) as $table) {
+            if (!in_array($table, $tables, true)) {
+                $tables[] = $table;
+            }
+        }
+
+        return $tables;
     }
 
     public function privacy(): void
