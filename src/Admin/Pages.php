@@ -130,8 +130,11 @@ final class Pages
         $input = isset($_POST['feed_item_brief']) && is_array($_POST['feed_item_brief']) ? wp_unslash($_POST['feed_item_brief']) : [];
         $settings = $this->plugin->settings;
         $settings->save(self::sanitizeSettings($input));
+        $capClamped = false;
         if (!$settings->capFromConstant() && is_numeric($input['cap'] ?? null)) {
-            $settings->setCap((int) $input['cap']);
+            $cap = (int) $input['cap'];
+            $capClamped = $cap !== Settings::boundCap($cap);
+            $settings->setCap($cap);
         }
         $old = [];
         foreach (CoreFeedAdapter::feeds() as $feed) {
@@ -151,6 +154,9 @@ final class Pages
             $message = 'needs_summariser';
         } else {
             $settings->setEnabled($wantOn);
+            if ($capClamped) {
+                $message = 'cap_clamped';
+            }
         }
         $this->plugin->schedule();
         $this->plugin->kick();
@@ -180,6 +186,9 @@ final class Pages
         echo '<div class="wrap"><h1>' . esc_html__('Feed Item Brief', 'feed-item-brief') . '</h1>';
         if ($notice === 'needs_summariser') {
             echo '<div class="notice notice-warning"><p>' . esc_html__('The plugin stays off until a model and API key are set, or a summariser is hooked into feed_item_brief_summarise.', 'feed-item-brief') . '</p></div>';
+        } elseif ($notice === 'cap_clamped') {
+            /* translators: %d: the highest daily cap the setting accepts. */
+            echo '<div class="notice notice-warning"><p>' . esc_html(sprintf(__('Settings saved. The daily cap must be between 0 and %d, so it was set to the nearest of the two.', 'feed-item-brief'), Settings::MAX_CAP)) . '</p></div>';
         } elseif ($notice === 'saved') {
             echo '<div class="notice notice-success"><p>' . esc_html__('Settings saved.', 'feed-item-brief') . '</p></div>';
         }
@@ -230,7 +239,7 @@ final class Pages
         }
         $this->row(__('Daily cap (model calls)', 'feed-item-brief'), $s->capFromConstant()
             ? '<code>' . (int) $s->cap() . '</code> ' . esc_html__('(set by constant)', 'feed-item-brief')
-            : '<input type="number" min="0" name="feed_item_brief[cap]" value="' . esc_attr((string) $s->cap()) . '"><p class="description">' . esc_html__('Retries count. Link-only drafts do not. 0 means no calls.', 'feed-item-brief') . '</p>');
+            : '<input type="number" min="0" max="' . (int) Settings::MAX_CAP . '" name="feed_item_brief[cap]" value="' . esc_attr((string) $s->cap()) . '"><p class="description">' . esc_html__('Retries count. Link-only drafts do not. 0 means no calls.', 'feed-item-brief') . '</p>');
         $this->row(__('Post status', 'feed-item-brief'), $this->select('post_status', ['draft' => __('Draft', 'feed-item-brief'), 'pending' => __('Pending review', 'feed-item-brief')], (string) $all['post_status']));
         $this->row(__('Author', 'feed-item-brief'), (string) wp_dropdown_users(['name' => 'feed_item_brief[author]', 'selected' => (int) $all['author'], 'echo' => false, 'capability' => ['edit_posts']]));
         $this->row(__('Title', 'feed-item-brief'), $this->select('title_source', ['headline' => __('Model headline', 'feed-item-brief'), 'original' => __('Original title', 'feed-item-brief')], (string) $all['title_source']));

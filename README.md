@@ -172,7 +172,7 @@ which values come from constants.
 | Provider | OpenRouter | OpenRouter, OpenAI, or any chat completions endpoint (with a base URL). |
 | Model | empty | You pick. `FEED_ITEM_BRIEF_MODEL` wins. The plugin ships no model choice. |
 | API key | none | Write-only field. `FEED_ITEM_BRIEF_API_KEY` is preferred. Never printed or logged. |
-| Daily cap | 25 calls | Model calls per site-local day, retries included. Link-only drafts do not count. 0 means no calls. `FEED_ITEM_BRIEF_DAILY_CAP` wins. |
+| Daily cap | 25 calls | Model calls per site-local day, retries included. Link-only drafts do not count. 0 means no calls. The setting accepts 0 to 100000; a larger value is saved as 100000 with a notice. `FEED_ITEM_BRIEF_DAILY_CAP` wins and is not bounded. |
 | Post status | draft | Or pending. Never publish or future. |
 | Author | first administrator at activation | Per feed override in the feed list. |
 | Title | model headline | Or the original title. |
