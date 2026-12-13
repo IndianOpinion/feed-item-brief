@@ -14,6 +14,8 @@ final class Settings
     public const PAUSE_OPTION = 'feed_item_brief_pause';
     public const STATE_OPTION = 'feed_item_brief_state';
     public const DEFAULT_CAP = 25;
+    /** Highest daily cap the setting accepts. FEED_ITEM_BRIEF_DAILY_CAP is not bounded. */
+    public const MAX_CAP = 100000;
 
     public const SPONSORED = [
         'sponsored', 'partner content', 'advertorial', 'paid post', 'promoted', 'brand studio',
@@ -171,7 +173,13 @@ final class Settings
             return 0;
         }
 
-        return isset($switch['cap']) && is_numeric($switch['cap']) ? max(0, (int) $switch['cap']) : self::DEFAULT_CAP;
+        return isset($switch['cap']) && is_numeric($switch['cap']) ? self::boundCap((int) $switch['cap']) : self::DEFAULT_CAP;
+    }
+
+    /** The setting's range: 0 to MAX_CAP. */
+    public static function boundCap(int $cap): int
+    {
+        return max(0, min(self::MAX_CAP, $cap));
     }
 
     public function setCap(int $cap): void
@@ -179,7 +187,7 @@ final class Settings
         $switch = get_option(self::SWITCH_OPTION, []);
         $switch = is_array($switch) ? $switch : [];
         $switch['enabled'] = ($switch['enabled'] ?? false) === true;
-        $switch['cap'] = max(0, $cap);
+        $switch['cap'] = self::boundCap($cap);
         update_option(self::SWITCH_OPTION, $switch, true);
     }
 

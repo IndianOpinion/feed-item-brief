@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Settings: the daily cap on model calls now accepts 0 to 100000
+  (`Settings::MAX_CAP`). A larger value is saved as 100000 and the
+  settings screen says so; a stored value above the bound is read as the
+  bound. Before, any number was stored, so a typo could remove the spend
+  guard. `FEED_ITEM_BRIEF_DAILY_CAP` is not bounded.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

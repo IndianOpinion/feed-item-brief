@@ -705,3 +705,35 @@ function dbDelta(array|string $queries): array
 
     return [];
 }
+
+/** Thrown by the wp_safe_redirect() stub, so a handler's exit is never reached in tests. */
+final class WpStubRedirect extends RuntimeException
+{
+    public function __construct(public readonly string $location)
+    {
+        parent::__construct('redirect to ' . $location);
+    }
+}
+
+function check_admin_referer(string $action = '', string $name = '_wpnonce'): int
+{
+    $nonce = isset($_REQUEST[$name]) ? (string) $_REQUEST[$name] : '';
+    if (wp_verify_nonce($nonce, $action) === false) {
+        throw new RuntimeException('check_admin_referer failed for ' . $action);
+    }
+
+    return 1;
+}
+
+function wp_safe_redirect(string $location, int $status = 302): bool
+{
+    throw new WpStubRedirect($location);
+}
+
+/**
+ * @param array<string, mixed>|string $key
+ */
+function add_query_arg(array|string $key, mixed $value = null, ?string $url = null): string
+{
+    return is_array($key) ? (string) $value . '?' . http_build_query($key) : '?' . $key . '=' . (string) $value;
+}
