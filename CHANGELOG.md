@@ -8,6 +8,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Security: the "Other chat completions endpoint" base URL must now be an
+  https address on a public host. Loopback, private, link-local, shared
+  and reserved addresses, and host names that resolve to one, are refused
+  when the settings are saved (with a notice) and again before each model
+  call, so the server no longer sends the API key and article text to an
+  internal address. Plain http is refused too; before, it was saved and
+  only failed at call time. A site with its own local model server opts
+  in with the `FEED_ITEM_BRIEF_ALLOW_LOCAL_PROVIDER` constant or the
+  `feed_item_brief_allow_local_provider` filter, which a site
+  administrator cannot set from the settings screen.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

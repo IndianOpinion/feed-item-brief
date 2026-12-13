@@ -7,6 +7,7 @@ namespace IndianOpinion\FeedItemBrief\Admin;
 use IndianOpinion\FeedItemBrief\Adapter\CoreFeedAdapter;
 use IndianOpinion\FeedItemBrief\Installer;
 use IndianOpinion\FeedItemBrief\Plugin;
+use IndianOpinion\FeedItemBrief\ProviderUrl;
 use IndianOpinion\FeedItemBrief\Settings;
 use IndianOpinion\FeedItemBrief\Status;
 use IndianOpinion\FeedItemBrief\Url;
@@ -80,7 +81,7 @@ final class Pages
             'error_log' => !empty($input['error_log']),
         ];
         $base = is_string($input['base_url'] ?? null) ? Url::clean($input['base_url']) : '';
-        if ($base !== '' && Url::isValid($base)) {
+        if ($base !== '' && ProviderUrl::problem($base) === null) {
             $out['base_url'] = esc_url_raw($base);
         }
         if ($out['disclosure_on'] && $out['disclosure_text'] === '') {
@@ -129,7 +130,10 @@ final class Pages
         check_admin_referer('feed_item_brief_save');
         $input = isset($_POST['feed_item_brief']) && is_array($_POST['feed_item_brief']) ? wp_unslash($_POST['feed_item_brief']) : [];
         $settings = $this->plugin->settings;
-        $settings->save(self::sanitizeSettings($input));
+        $clean = self::sanitizeSettings($input);
+        $postedBase = is_string($input['base_url'] ?? null) ? Url::clean($input['base_url']) : '';
+        $baseRefused = $postedBase !== '' && $clean['base_url'] === '';
+        $settings->save($clean);
         if (!$settings->capFromConstant() && is_numeric($input['cap'] ?? null)) {
             $settings->setCap((int) $input['cap']);
         }
@@ -151,6 +155,9 @@ final class Pages
             $message = 'needs_summariser';
         } else {
             $settings->setEnabled($wantOn);
+            if ($baseRefused) {
+                $message = 'base_url_refused';
+            }
         }
         $this->plugin->schedule();
         $this->plugin->kick();
@@ -180,6 +187,8 @@ final class Pages
         echo '<div class="wrap"><h1>' . esc_html__('Feed Item Brief', 'feed-item-brief') . '</h1>';
         if ($notice === 'needs_summariser') {
             echo '<div class="notice notice-warning"><p>' . esc_html__('The plugin stays off until a model and API key are set, or a summariser is hooked into feed_item_brief_summarise.', 'feed-item-brief') . '</p></div>';
+        } elseif ($notice === 'base_url_refused') {
+            echo '<div class="notice notice-error"><p>' . esc_html__('Settings saved, but the endpoint base URL was not: it must be an https address on a public host. Loopback, private and link-local addresses, and plain http, are refused unless the site allows a local provider with FEED_ITEM_BRIEF_ALLOW_LOCAL_PROVIDER.', 'feed-item-brief') . '</p></div>';
         } elseif ($notice === 'saved') {
             echo '<div class="notice notice-success"><p>' . esc_html__('Settings saved.', 'feed-item-brief') . '</p></div>';
         }
