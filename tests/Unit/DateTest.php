@@ -214,6 +214,7 @@ final class DateTest extends TestCase
             }
         };
         $this->plugin->registry->add($adapter);
+        \WpStub::$users[42] = ['edit_posts' => true];
         $this->model->queue(self::goodAnswer());
         $this->plugin->intake->submit($this->item(['published' => '2026-11-14 15:00:00', 'source_key' => 'k']), 'zoned');
         $this->plugin->processor->run();

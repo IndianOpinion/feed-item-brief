@@ -8,6 +8,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Drafts are no longer attributed to a deleted user. The draft's author
+  (a feed's author, else the Author setting) is used only if the user
+  still exists and can edit posts on the site; otherwise the next one is
+  tried, then no author, and the error log says which user was skipped.
+  When a user is deleted, the Author setting and any feed author that
+  named them move to the user their content was reassigned to, or to no
+  one.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

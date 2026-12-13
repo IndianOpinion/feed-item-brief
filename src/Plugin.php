@@ -182,6 +182,7 @@ final class Plugin
         $this->frontend->hooks();
         $this->panel->hooks();
         (new Notices($this->settings))->hooks();
+        add_action('deleted_user', [$this, 'userDeleted'], 10, 2);
         add_action('admin_init', [$this, 'privacy']);
         if (is_admin()) {
             (new Pages($this))->hooks();
@@ -355,6 +356,35 @@ final class Plugin
             $this->repository->purgeDays($this->gate->day($now - 400 * DAY_IN_SECONDS));
         } catch (\Throwable $e) {
             $this->log->error('cleanup failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * A user was deleted: point the Author setting and any feed author that
+     * named them at the user their content was reassigned to, or at no one.
+     * The draft-time check in Drafter covers deletions this hook does not
+     * see, such as a network-wide deletion on another site.
+     */
+    public function userDeleted(mixed $userId, mixed $reassign = null): void
+    {
+        $id = is_numeric($userId) ? (int) $userId : 0;
+        if ($id <= 0) {
+            return;
+        }
+        $to = is_numeric($reassign) && (int) $reassign > 0 && (int) $reassign !== $id ? (int) $reassign : 0;
+        if ($this->settings->int('author') === $id) {
+            $this->settings->save(['author' => $to]);
+        }
+        $feeds = CoreFeedAdapter::feeds();
+        $changed = false;
+        foreach ($feeds as $i => $feed) {
+            if ($feed['author'] === $id) {
+                $feeds[$i]['author'] = $to;
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            CoreFeedAdapter::saveFeeds($feeds);
         }
     }
 
