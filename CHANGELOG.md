@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Multisite: deleting a site now drops that site's two plugin tables
+  along with its core tables, through the `wpmu_drop_tables` filter. Other
+  sites' tables are untouched. Before, they stayed behind for good, since
+  uninstall only visits sites that still exist.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

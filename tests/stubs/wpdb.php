@@ -10,6 +10,7 @@ declare(strict_types=1);
 class wpdb
 {
     public string $prefix = 'wp_';
+    public string $base_prefix = 'wp_';
     public string $options = 'wp_options';
     public int $insert_id = 0;
     public int $rows_affected = 0;
@@ -26,6 +27,13 @@ class wpdb
         $text = (string) $value;
 
         return "'" . ($this->link !== null ? $this->link->real_escape_string($text) : addslashes($text)) . "'";
+    }
+
+    public function get_blog_prefix(?int $blogId = null): string
+    {
+        $blogId ??= 1;
+
+        return $blogId > 1 ? $this->base_prefix . $blogId . '_' : $this->base_prefix;
     }
 
     public function prepare(string $query, mixed ...$args): string
