@@ -52,6 +52,8 @@ final class WpStub
     public static int $currentPost = 0;
     /** @var list<string> */
     public static array $privacy = [];
+    /** @var array<int, array<string, bool>> users that exist, with their capabilities */
+    public static array $users = [];
 
     public static function reset(): void
     {
@@ -75,6 +77,7 @@ final class WpStub
         self::$blocks = [];
         self::$currentPost = 0;
         self::$privacy = [];
+        self::$users = [];
     }
 }
 
@@ -553,7 +556,17 @@ function current_user_can(string $cap, mixed ...$args): bool
 
 function user_can(mixed $user, string $cap, mixed ...$args): bool
 {
-    return (int) $user === WpStub::$userId && current_user_can($cap, ...$args);
+    $id = $user instanceof WP_User ? $user->ID : (int) $user;
+    if (isset(WpStub::$users[$id])) {
+        return WpStub::$users[$id][$cap] ?? false;
+    }
+
+    return $id === WpStub::$userId && current_user_can($cap, ...$args);
+}
+
+function get_userdata(int $id): WP_User|false
+{
+    return isset(WpStub::$users[$id]) ? new WP_User($id, 'user' . $id) : false;
 }
 
 class WP_User

@@ -32,6 +32,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         $this->model = new FakeModel();
         \WpStub::$options[Settings::SWITCH_OPTION] = ['enabled' => true, 'cap' => 25];
         \WpStub::$options[Settings::OPTION] = ['author' => 7, 'use_gen_queue' => false];
+        \WpStub::$users[7] = ['edit_posts' => true];
         $this->plugin = $this->build();
     }
 

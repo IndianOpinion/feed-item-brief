@@ -53,15 +53,13 @@ final class Drafter
         $blocks[] = $this->renderer->blockMarkup($attribution);
 
         $status = $this->settings->postStatus();
-        $author = isset($record->meta['author']) && is_numeric($record->meta['author']) && (int) $record->meta['author'] > 0
-            ? (int) $record->meta['author']
-            : $this->settings->int('author');
+        $author = $this->author($record);
 
         $flags = $summary !== null ? $summary->flags : [];
         $args = [
             'post_type' => $this->settings->string('post_type') !== '' ? $this->settings->string('post_type') : 'post',
             'post_status' => $status,
-            'post_author' => max(0, $author),
+            'post_author' => $author,
             'post_title' => sanitize_text_field($title),
             'post_content' => wp_kses_post(implode("\n\n", $blocks)),
             'post_excerpt' => sanitize_text_field($excerpt),
@@ -133,6 +131,44 @@ final class Drafter
     }
 
     /** For tests. */
+    /**
+     * The draft's author: the record's own (a feed's or an adapter's
+     * default author), else the Author setting. A user who no longer
+     * exists, or who cannot edit posts on this site, is skipped, so a
+     * draft is never attributed to a deleted user. With neither usable the
+     * draft has no author (0), and the error log says why.
+     */
+    private function author(Record $record): int
+    {
+        $candidates = [];
+        if (isset($record->meta['author']) && is_numeric($record->meta['author']) && (int) $record->meta['author'] > 0) {
+            $candidates[] = (int) $record->meta['author'];
+        }
+        $candidates[] = $this->settings->int('author');
+        $skipped = [];
+        foreach ($candidates as $id) {
+            if ($id <= 0) {
+                continue;
+            }
+            if (get_userdata($id) !== false && user_can($id, 'edit_posts')) {
+                $author = $id;
+                break;
+            }
+            $skipped[] = $id;
+        }
+        $author ??= 0;
+        if ($skipped !== []) {
+            error_log(sprintf(
+                '[feed-item-brief] record %d: author user %s no longer exists or cannot edit posts; drafted as user %d',
+                $record->id,
+                implode(', ', $skipped),
+                $author
+            ));
+        }
+
+        return $author;
+    }
+
     public static function resetWarning(): void
     {
         self::$warned = false;
