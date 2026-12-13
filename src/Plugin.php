@@ -135,9 +135,29 @@ final class Plugin
         self::instance()->schedule();
     }
 
-    public static function deactivate(): void
+    /**
+     * Clear the plugin's cron events. WordPress passes true when the plugin
+     * is network-deactivated on multisite; wp_clear_scheduled_hook() only
+     * reaches the current site, so then every site is visited, since each
+     * one schedules its own events on init.
+     */
+    public static function deactivate(bool $networkWide = false): void
     {
-        foreach ([self::CRON_RUN, self::CRON_CLEANUP, CoreFeedAdapter::CRON] as $hook) {
+        if ($networkWide && is_multisite()) {
+            foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $siteId) {
+                switch_to_blog((int) $siteId);
+                self::clearCron();
+                restore_current_blog();
+            }
+
+            return;
+        }
+        self::clearCron();
+    }
+
+    private static function clearCron(): void
+    {
+        foreach (Uninstaller::HOOKS as $hook) {
             wp_clear_scheduled_hook($hook);
         }
     }

@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Multisite: network deactivation now clears the plugin's cron events
+  (queue run, daily cleanup, feed fetch) on every site, not only the main
+  site. Deactivating on one site still clears that site only.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.
