@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IndianOpinion\FeedItemBrief\Model;
 
 use IndianOpinion\FeedItemBrief\Exception\ProviderException;
+use IndianOpinion\FeedItemBrief\ProviderUrl;
 use IndianOpinion\LlmJson\Chain;
 use IndianOpinion\LlmJson\Client;
 use IndianOpinion\LlmJson\Exception\AuthenticationException;
@@ -49,6 +50,12 @@ final class LlmJsonClient implements ModelClient
     {
         if ($this->model === '' || ($this->apiKey === '' && $this->provider !== 'generic')) {
             throw new ProviderException('No model or API key is configured.', ProviderException::CONFIG, false);
+        }
+        if ($this->provider === 'generic') {
+            $problem = ProviderUrl::problem($this->baseUrl);
+            if ($problem !== null) {
+                throw new ProviderException('The endpoint base URL is refused (' . $problem . '): it must be an https address on a public host unless a local provider is allowed.', ProviderException::CONFIG, false);
+            }
         }
         try {
             $provider = match ($this->provider) {

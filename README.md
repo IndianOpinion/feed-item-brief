@@ -169,7 +169,7 @@ which values come from constants.
 | Setting | Default | Notes |
 |---|---|---|
 | Enabled | off | The kill switch. `FEED_ITEM_BRIEF_DISABLED` set to true wins. Read at the moment of every model call. |
-| Provider | OpenRouter | OpenRouter, OpenAI, or any chat completions endpoint (with a base URL). |
+| Provider | OpenRouter | OpenRouter, OpenAI, or any chat completions endpoint (with a base URL). The base URL must be https on a public host: loopback, private, link-local and reserved addresses, and host names that resolve to one, are refused when saved and again before each call. For a model server on your own machine or network, define `FEED_ITEM_BRIEF_ALLOW_LOCAL_PROVIDER` as true (plain http is then allowed for `localhost`, `127.0.0.1` and `::1` only). |
 | Model | empty | You pick. `FEED_ITEM_BRIEF_MODEL` wins. The plugin ships no model choice. |
 | API key | none | Write-only field. `FEED_ITEM_BRIEF_API_KEY` is preferred. Never printed or logged. |
 | Daily cap | 25 calls | Model calls per site-local day, retries included. Link-only drafts do not count. 0 means no calls. `FEED_ITEM_BRIEF_DAILY_CAP` wins. |
@@ -219,6 +219,7 @@ which values come from constants.
 | `feed_item_brief_drafted` | action `(int $postId, Record $record)` | After a draft is written. |
 | `feed_item_brief_skipped` | action `(Record $record, string $reason)` | After an item ends without a draft. |
 | `feed_item_brief_enabled` | filter `(bool)` | Can only turn the plugin off. |
+| `feed_item_brief_allow_local_provider` | filter `(bool)` | True allows a provider base URL on a loopback, private or link-local address. Default: the `FEED_ITEM_BRIEF_ALLOW_LOCAL_PROVIDER` constant, else false. |
 | `feed_item_brief_capability`, `feed_item_brief_make_capability` | filter `(string)` | Default `manage_options` and `edit_others_posts`. |
 | `feed_item_brief_batch_size`, `feed_item_brief_run_budget`, `feed_item_brief_cron_interval` | filter | Queue run: 5 items, 20 seconds, every 5 minutes. |
 | `feed_item_brief_feed_interval`, `feed_item_brief_feeds_per_run`, `feed_item_brief_items_per_feed` | filter | Core feeds: every 30 minutes, 10 feeds, 10 items. |
