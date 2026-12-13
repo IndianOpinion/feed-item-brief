@@ -52,6 +52,14 @@ final class WpStub
     public static int $currentPost = 0;
     /** @var list<string> */
     public static array $privacy = [];
+    public static bool $multisite = false;
+    public static int $blogId = 1;
+    /** @var list<int> */
+    public static array $sites = [1];
+    /** @var array<int, array<string, array{0: int, 1: string}>> cron events of the sites not switched to */
+    public static array $siteCron = [];
+    /** @var list<int> */
+    public static array $blogStack = [];
 
     public static function reset(): void
     {
@@ -75,6 +83,19 @@ final class WpStub
         self::$blocks = [];
         self::$currentPost = 0;
         self::$privacy = [];
+        self::$multisite = false;
+        self::$blogId = 1;
+        self::$sites = [1];
+        self::$siteCron = [];
+        self::$blogStack = [];
+    }
+
+    /** Make $blogId current: cron events are per site, as in WordPress. */
+    public static function useBlog(int $blogId): void
+    {
+        self::$siteCron[self::$blogId] = self::$scheduled;
+        self::$scheduled = self::$siteCron[$blogId] ?? [];
+        self::$blogId = $blogId;
     }
 }
 
@@ -658,7 +679,54 @@ function is_admin(): bool
 
 function is_multisite(): bool
 {
-    return false;
+    return WpStub::$multisite;
+}
+
+/**
+ * @param array<string, mixed> $args
+ * @return list<int>
+ */
+function get_sites(array $args = []): array
+{
+    return WpStub::$sites;
+}
+
+function switch_to_blog(int $blogId): bool
+{
+    WpStub::$blogStack[] = WpStub::$blogId;
+    WpStub::useBlog($blogId);
+
+    return true;
+}
+
+function restore_current_blog(): bool
+{
+    if (WpStub::$blogStack === []) {
+        return false;
+    }
+    WpStub::useBlog((int) array_pop(WpStub::$blogStack));
+
+    return true;
+}
+
+function get_current_blog_id(): int
+{
+    return WpStub::$blogId;
+}
+
+function plugin_basename(string $file): string
+{
+    return basename(dirname($file)) . '/' . basename($file);
+}
+
+function register_activation_hook(string $file, callable $callback): void
+{
+    add_action('activate_' . plugin_basename($file), $callback);
+}
+
+function register_deactivation_hook(string $file, callable $callback): void
+{
+    add_action('deactivate_' . plugin_basename($file), $callback);
 }
 
 function is_singular(): bool
