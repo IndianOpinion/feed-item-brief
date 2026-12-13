@@ -8,6 +8,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The attribution block, the attribution added back on `the_content`
+  and the opt-in source canonical link are no longer shown for a
+  private, draft or password-protected brief to a viewer who cannot read
+  it. Before, a template, pattern or query loop could print a hidden
+  brief's source and byline, and a password-protected brief showed them,
+  and printed the source canonical, under the password form. They show
+  when the post is published with no password, or the viewer can read the
+  post and has entered its password. The new
+  `feed_item_brief_attribution_visible` filter can change the result.
 - The number check no longer reads digits glued to the end of a word in
   a spaced script as numbers, so names such as "iPhone16", "COVID19",
   "G20" or "PM2.5" in a summary are not flagged as unsupported numbers.

@@ -23,6 +23,17 @@ final class AttributionTest extends TestCase
         return (int) $this->record((int) $submission->recordId())->postId;
     }
 
+    /**
+     * @param array<string, mixed> $item
+     */
+    private function published(array $item = []): int
+    {
+        $postId = $this->draft($item);
+        \WpStub::$posts[$postId]->post_status = 'publish';
+
+        return $postId;
+    }
+
     /** Test 25 (case 29). */
     public function testBlockShowsSiteZoneTimeAndIsoUtcDatetime(): void
     {
@@ -68,7 +79,7 @@ final class AttributionTest extends TestCase
 
     public function testBlockRenderReadsMetaNotSavedMarkup(): void
     {
-        $postId = $this->draft();
+        $postId = $this->published();
         update_post_meta($postId, Meta::SOURCE_NAME, 'Corrected Name');
         $this->plugin->frontend->registerBlock();
         $callback = \WpStub::$blocks[AttributionRenderer::BLOCK]['render_callback'];
@@ -82,7 +93,7 @@ final class AttributionTest extends TestCase
     /** Test 44 (case 46). */
     public function testDeletedBlockIsRenderedOnTheContent(): void
     {
-        $postId = $this->draft();
+        $postId = $this->published();
         \WpStub::$posts[$postId]->post_content = '<p>Only the summary is left.</p>';
         \WpStub::$currentPost = $postId;
         $this->plugin->frontend->hooks();
@@ -244,7 +255,7 @@ final class AttributionTest extends TestCase
 
     public function testCanonicalIsOptIn(): void
     {
-        $postId = $this->draft();
+        $postId = $this->published();
         \WpStub::$currentPost = $postId;
         ob_start();
         $this->plugin->frontend->canonical();
@@ -267,5 +278,76 @@ final class AttributionTest extends TestCase
         self::assertSame(25, feed_item_brief_cap());
         self::assertTrue(feed_item_brief_is_enabled());
         self::assertSame(Settings::DEFAULT_CAP, feed_item_brief_cap());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3: bool}> status, password, can read, expected
+     */
+    public static function visibilityCases(): array
+    {
+        return [
+            'published' => ['publish', '', false, true],
+            'private, visitor' => ['private', '', false, false],
+            'draft, visitor' => ['draft', '', false, false],
+            'password, visitor' => ['publish', 'secret', false, false],
+            'password, reader who has not entered it' => ['publish', 'secret', true, false],
+            'private, reader' => ['private', '', true, true],
+            'draft, editor preview' => ['draft', '', true, true],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('visibilityCases')]
+    public function testAttributionIsShownOnlyToViewersWhoCanReadThePost(string $status, string $password, bool $canRead, bool $shown): void
+    {
+        $postId = $this->draft();
+        \WpStub::$posts[$postId]->post_status = $status;
+        \WpStub::$posts[$postId]->post_password = $password;
+        \WpStub::$caps = $canRead ? ['read_post' => true] : [];
+        \WpStub::$currentPost = $postId;
+        add_filter('feed_item_brief_canonical', static fn (): bool => true);
+
+        $this->plugin->frontend->registerBlock();
+        $callback = \WpStub::$blocks[AttributionRenderer::BLOCK]['render_callback'];
+        $block = $callback([], '<div class="feed-item-brief-attribution">Saved Example News</div>', null);
+        $content = $this->plugin->frontend->ensureAttribution('<form class="post-password-form"></form>');
+        ob_start();
+        $this->plugin->frontend->canonical();
+        $head = (string) ob_get_clean();
+
+        if ($shown) {
+            self::assertStringContainsString('Example News', $block);
+            self::assertStringContainsString('Example News', $content);
+            self::assertStringContainsString('rel="canonical"', $head);
+        } else {
+            self::assertSame('', $block, 'block renders nothing, not even the saved fallback');
+            self::assertSame('<form class="post-password-form"></form>', $content, 'content is left as it is');
+            self::assertSame('', $head, 'no source canonical');
+        }
+    }
+
+    public function testAPasswordPostShowsTheAttributionOnceThePasswordIsEntered(): void
+    {
+        $postId = $this->published();
+        \WpStub::$posts[$postId]->post_password = 'secret';
+        \WpStub::$caps = ['read_post' => true];
+        \WpStub::$passwordEntered[$postId] = true;
+        \WpStub::$currentPost = $postId;
+
+        self::assertStringContainsString('Example News', (string) $this->plugin->frontend->ensureAttribution('<p>Body</p>'));
+    }
+
+    public function testCanonicalLeavesCoreCanonicalOnAHiddenPost(): void
+    {
+        $postId = $this->draft();
+        \WpStub::$posts[$postId]->post_status = 'publish';
+        \WpStub::$posts[$postId]->post_password = 'secret';
+        \WpStub::$currentPost = $postId;
+        add_action('wp_head', 'rel_canonical');
+        add_filter('feed_item_brief_canonical', static fn (): bool => true);
+
+        ob_start();
+        $this->plugin->frontend->canonical();
+        self::assertSame('', ob_get_clean());
+        self::assertTrue(has_action('wp_head'), 'core canonical is still hooked');
     }
 }

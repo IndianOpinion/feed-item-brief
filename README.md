@@ -215,7 +215,8 @@ which values come from constants.
 | `feed_item_brief_post_args` | filter `(array $args, Record $record)` | Adjust the insert. The status is forced back to draft or pending. |
 | `feed_item_brief_attribution_html` | filter `(string $html, Attribution $a)` | Restyle the block. Must keep a link to the source URL whose text contains the source name, or it is ignored. |
 | `feed_item_brief_disclosure_text` | filter `(string)` | Disclosure line. |
-| `feed_item_brief_canonical` | filter `(bool, int $postId, Attribution $a)` | Return true to print `<link rel="canonical">` to the source. Off by default. |
+| `feed_item_brief_canonical` | filter `(bool, int $postId, Attribution $a)` | Return true to print `<link rel="canonical">` to the source. Off by default. Never printed for a post the viewer cannot see (see the next row). |
+| `feed_item_brief_attribution_visible` | filter `(bool, int $postId)` | Whether the attribution block, the restored attribution and the canonical link are shown to the current viewer. Default: true for a published post with no password, or when the viewer can `read_post` and has entered the post's password if it has one. |
 | `feed_item_brief_drafted` | action `(int $postId, Record $record)` | After a draft is written. |
 | `feed_item_brief_skipped` | action `(Record $record, string $reason)` | After an item ends without a draft. |
 | `feed_item_brief_enabled` | filter `(bool)` | Can only turn the plugin off. |

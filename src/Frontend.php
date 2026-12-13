@@ -61,9 +61,33 @@ final class Frontend
         if ($postId === 0) {
             $postId = (int) get_the_ID();
         }
+        if (!self::visible($postId)) {
+            return '';
+        }
         $attribution = Attribution::fromPost($postId);
 
         return $attribution !== null ? $this->renderer->render($attribution) : $content;
+    }
+
+    /**
+     * True when the current viewer may see the post's attribution: the post
+     * is published with no password, or the viewer can read it and has
+     * entered its password if it has one. Templates, patterns and query
+     * loops can render a post the viewer cannot read, and core shows a
+     * password form in place of the content, so the source, byline and
+     * canonical link are held back unless this holds. Filterable through
+     * feed_item_brief_attribution_visible.
+     */
+    public static function visible(int $postId): bool
+    {
+        $post = $postId > 0 ? get_post($postId) : null;
+        if (!$post instanceof \WP_Post) {
+            return false;
+        }
+        $public = $post->post_status === 'publish' && $post->post_password === '';
+        $visible = $public || (current_user_can('read_post', $post->ID) && !post_password_required($post));
+
+        return (bool) apply_filters('feed_item_brief_attribution_visible', $visible, $post->ID);
     }
 
     /**
@@ -75,7 +99,7 @@ final class Frontend
             return $content;
         }
         $post = get_post();
-        if (!$post instanceof \WP_Post) {
+        if (!$post instanceof \WP_Post || !self::visible((int) $post->ID)) {
             return $content;
         }
         $attribution = Attribution::fromPost((int) $post->ID);
@@ -125,6 +149,9 @@ final class Frontend
             return;
         }
         $id = (int) get_queried_object_id();
+        if (!self::visible($id)) {
+            return;
+        }
         $attribution = Attribution::fromPost($id);
         if ($attribution === null || apply_filters('feed_item_brief_canonical', false, $id, $attribution) !== true) {
             return;
